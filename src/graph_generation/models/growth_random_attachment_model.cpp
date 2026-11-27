@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <stdexcept>
+#include <vector>
 
 GrowthRandomAttachmentModel::GrowthRandomAttachmentModel(std::size_t n_0,
                                                          std::size_t m_0,
@@ -14,15 +15,20 @@ GrowthRandomAttachmentModel::GrowthRandomAttachmentModel(std::size_t n_0,
 }
 
 void GrowthRandomAttachmentModel::evolve() {
-  while (vertices_.size() < num_vertices()) {
-    vertices_.push_back(vertices_.size());
+  const std::size_t existing = num_vertices();
+  std::uniform_int_distribution<std::size_t> pick(0, existing - 1);
+
+  std::vector<std::size_t> targets;
+  targets.reserve(m_0_);
+  while (targets.size() < m_0_) {
+    const std::size_t t = pick(gen_);
+    if (std::find(targets.begin(), targets.end(), t) == targets.end()) {
+      targets.push_back(t);
+    }
   }
 
-  targets_.resize(m_0_);
-  std::sample(vertices_.begin(), vertices_.end(), targets_.begin(), m_0_, gen_);
-
   const std::size_t v = add_vertex();
-  for (std::size_t t : targets_) {
+  for (std::size_t t : targets) {
     add_edge(v, t);
   }
 }
