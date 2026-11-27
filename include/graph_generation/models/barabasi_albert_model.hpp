@@ -2,6 +2,7 @@
 #define CSN_LAB6_GRAPH_GENERATION_MODELS_BARABASI_ALBERT_MODEL_HPP
 
 #include "graph_generation/models/base.hpp"
+#include "graph_generation/utils/weighted_sampler.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -19,8 +20,11 @@ protected:
   void evolve() override;
 
 private:
+  void sync_sampler();
+
   std::vector<std::size_t> edges_;
-  std::mt19937 gen_;
+  WeightedSampler sampler_;
+  std::mt19937_64 gen_;
 };
 
 #endif
