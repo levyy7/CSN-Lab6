@@ -13,6 +13,7 @@ add_executable(app
   src/graph_generation/models/base.cpp
   src/graph_generation/models/barabasi_albert_model.cpp
   src/graph_generation/models/growth_random_attachment_model.cpp
+  src/graph_generation/models/no_growth_preferential_attachment_model.cpp
 )
 target_include_directories(app PRIVATE include)
 target_link_libraries(app PRIVATE CLI11::CLI11)

@@ -1,5 +1,6 @@
 #include "graph_generation/models/barabasi_albert_model.hpp"
 #include "graph_generation/models/growth_random_attachment_model.hpp"
+#include "graph_generation/models/no_growth_preferential_attachment_model.hpp"
 
 #include <CLI/CLI.hpp>
 
@@ -162,7 +163,7 @@ void run_model(const std::string &name, const ModelSettings &settings,
 
   fs::create_directories(output_dir);
 
-  std::vector<std::size_t> ranks(settings.n_0 + settings.t_max);
+  std::vector<std::size_t> ranks(results.front().degrees.size());
   std::iota(ranks.begin(), ranks.end(), 1);
   std::vector<std::vector<std::size_t>> degree_rows;
   for (const auto &result : results) {
@@ -208,7 +209,7 @@ void run_model(const std::string &name, const ModelSettings &settings,
 template <typename Model>
 void add_model(CLI::App &app, const std::string &name,
                const std::string &description, std::size_t &threads,
-               const fs::path &output_dir) {
+               const fs::path &output_dir, bool traces_arrivals) {
   auto *sub = app.add_subcommand(name, description);
   sub->configurable(true);
 
@@ -225,10 +226,12 @@ void add_model(CLI::App &app, const std::string &name,
   sub->add_option("--runs", settings->runs, "Number of independent runs")
       ->required()
       ->check(CLI::PositiveNumber);
-  sub->add_option(
-         "--arrival_times", settings->arrival_times,
-         "Arrival times (1 to t_max) of the vertices whose degree is traced")
-      ->required();
+  if (traces_arrivals) {
+    sub->add_option(
+           "--arrival_times", settings->arrival_times,
+           "Arrival times (1 to t_max) of the vertices whose degree is traced")
+        ->required();
+  }
 
   sub->callback([name, settings, &threads, output_dir] {
     run_model<Model>(name, *settings, threads, output_dir);
@@ -246,15 +249,20 @@ int main(int argc, char **argv) {
       ->check(CLI::PositiveNumber);
   app.set_config("--config", "", "TOML file describing the models to run",
                  true);
+  app.allow_config_extras(CLI::config_extras_mode::error);
   app.require_subcommand(1);
 
   const fs::path output_dir = fs::path("output") / timestamp_now();
   add_model<BarabasiAlbertModel>(app, "barabasi_albert",
                                  "Barabasi-Albert preferential attachment",
-                                 threads, output_dir);
+                                 threads, output_dir, true);
   add_model<GrowthRandomAttachmentModel>(
       app, "growth_random_attachment", "Growth with uniform random attachment",
-      threads, output_dir);
+      threads, output_dir, true);
+  add_model<NoGrowthPreferentialAttachmentModel>(
+      app, "no_growth_preferential_attachment",
+      "Preferential attachment without vertex growth", threads, output_dir,
+      false);
 
   try {
     app.parse(argc, argv);

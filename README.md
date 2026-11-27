@@ -61,12 +61,13 @@ Available models:
 
 - `barabasi_albert`: each new vertex connects to `m_0` existing vertices chosen with probability proportional to their degree (preferential attachment).
 - `growth_random_attachment`: each new vertex connects to `m_0` distinct existing vertices chosen uniformly at random.
+- `no_growth_preferential_attachment`: the number of vertices stays at `n_0`. Each frame adds `m_0` edges between vertices chosen with probability proportional to their degree plus one. This model does not take `arrival_times`.
 
 ### Outputs
 
 Each run writes its results to `output/<timestamp>/` in the directory the program is run from. The timestamp is the start time of the run, so several models share one folder. For each model `<name>` there are:
 
-- `<name>_degree_sequence.csv`: the degrees of all vertices at `t_max`, sorted from highest to lowest within each run. The header holds the ranks `1, 2, ..., n_0 + t_max`, so column `k` is the `k`-th largest degree.
-- `<name>_arrival_<t>.csv`, one file per entry of `arrival_times`: the degree of the vertex that arrived at frame `t`, from its arrival to `t_max`. The header holds the frames `t, t+1, ..., t_max`.
+- `<name>_degree_sequence.csv`: the degrees of all vertices at `t_max`, sorted from highest to lowest within each run. The header holds the ranks `1, 2, ..., n`, where `n` is the number of vertices, so column `k` is the `k`-th largest degree.
+- `<name>_arrival_<t>.csv`, one file per entry of `arrival_times` (only for the growing models): the degree of the vertex that arrived at frame `t`, from its arrival to `t_max`. The header holds the frames `t, t+1, ..., t_max`.
 
 In every file, each row is one run. Run `i` uses seed `seed + i`, so row `i` is run `i`. The initial `n_0` vertices have indices `0` to `n_0 - 1`, so the vertex that arrives at frame `t` has index `n_0 + t - 1`.
