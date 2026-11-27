@@ -1,8 +1,9 @@
 threads = 4
 
 [barabasi_albert]
-seed = 42     # run i uses seed + i, so runs are reproducible
-n_0 = 100     # initial number of vertices
-m_0 = 5       # edges added by each new vertex
-t_max = 10000 # number of frames (vertices added) to simulate
-runs = 10     # independent runs of this model
+seed = 42                          # run i uses seed + i, so runs are reproducible
+n_0 = 100                          # initial number of vertices
+m_0 = 5                            # edges added by each new vertex
+t_max = 10000                      # number of frames (vertices added) to simulate
+runs = 10                          # independent runs of this model
+arrival_times = [1, 10, 100, 1000] # arrival times (1 to t_max) of the traced vertices

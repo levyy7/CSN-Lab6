@@ -31,19 +31,19 @@ Written in C++, built with CMake, Ninja, and `vcpkg` (for `CLI11`).
 ### Run
 
 ```bash
-./build/app --config examples/models.toml
+./build/app --config config/small.toml
 ```
 
 Run `./build/app --help` for usage. Settings can also be given on the command line, for example:
 
 ```bash
-./build/app --threads 4 --config examples/models.toml
-./build/app --config examples/models.toml barabasi_albert --seed 1 --n_0 5 --m_0 3 --t_max 1000 --runs 10
+./build/app --threads 4 --config config/small.toml
+./build/app --config config/small.toml barabasi_albert --seed 1 --n_0 5 --m_0 3 --t_max 1000 --runs 10
 ```
 
 ### Configuration
 
-The simulation is described by a TOML file. Top-level `threads` sets the number of worker threads (optional, defaults to the number of hardware threads). Each `[section]` is a model, and its name selects the model. See [`examples/models.toml`](examples/models.toml):
+The simulation is described by a TOML file. Top-level `threads` sets the number of worker threads (optional, defaults to the number of hardware threads). Each `[section]` is a model, and its name selects the model. See [`config/small.toml`](config/small.toml):
 
 ```toml
 threads = 4              # optional
@@ -54,6 +54,16 @@ n_0 = 5                  # initial number of vertices
 m_0 = 3                  # edges added by each new vertex
 t_max = 10000            # number of frames to simulate
 runs = 10                # independent runs of this model
+arrival_times = [1, 10, 100, 1000]  # arrival times (1 to t_max) of the traced vertices
 ```
 
 Available models: `barabasi_albert`.
+
+### Outputs
+
+Each run writes its results to `output/<timestamp>/` in the directory the program is run from. The timestamp is the start time of the run, so several models share one folder. For each model `<name>` there are:
+
+- `<name>_degree_sequence.csv`: the degrees of all vertices at `t_max`, sorted from highest to lowest within each run. The header holds the ranks `1, 2, ..., n_0 + t_max`, so column `k` is the `k`-th largest degree.
+- `<name>_arrival_<t>.csv`, one file per entry of `arrival_times`: the degree of the vertex that arrived at frame `t`, from its arrival to `t_max`. The header holds the frames `t, t+1, ..., t_max`.
+
+In every file, each row is one run. Run `i` uses seed `seed + i`, so row `i` is run `i`. The initial `n_0` vertices have indices `0` to `n_0 - 1`, so the vertex that arrives at frame `t` has index `n_0 + t - 1`.
