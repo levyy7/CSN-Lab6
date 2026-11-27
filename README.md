@@ -57,7 +57,10 @@ runs = 10                # independent runs of this model
 arrival_times = [1, 10, 100, 1000]  # arrival times (1 to t_max) of the traced vertices
 ```
 
-Available models: `barabasi_albert`.
+Available models:
+
+- `barabasi_albert`: each new vertex connects to `m_0` existing vertices chosen with probability proportional to their degree (preferential attachment).
+- `growth_random_attachment`: each new vertex connects to `m_0` distinct existing vertices chosen uniformly at random.
 
 ### Outputs
 

@@ -1,4 +1,5 @@
 #include "graph_generation/models/barabasi_albert_model.hpp"
+#include "graph_generation/models/growth_random_attachment_model.hpp"
 
 #include <CLI/CLI.hpp>
 
@@ -10,8 +11,8 @@
 #include <ctime>
 #include <exception>
 #include <filesystem>
-#include <functional>
 #include <fstream>
+#include <functional>
 #include <iomanip>
 #include <iostream>
 #include <memory>
@@ -39,7 +40,8 @@ struct ModelSettings {
 struct RunResult {
   // Degree of every vertex at t_max.
   std::vector<std::size_t> degrees;
-  // One series per arrival time: its degree at each frame from arrival to t_max.
+  // One series per arrival time: its degree at each frame from arrival to
+  // t_max.
   std::vector<std::vector<std::size_t>> series;
 };
 
@@ -131,8 +133,8 @@ void write_csv(const fs::path &file, const std::vector<std::size_t> &header,
 }
 
 std::string timestamp_now() {
-  const std::time_t now = std::chrono::system_clock::to_time_t(
-      std::chrono::system_clock::now());
+  const std::time_t now =
+      std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
   std::ostringstream stamp;
   stamp << std::put_time(std::localtime(&now), "%Y-%m-%d_%H-%M-%S");
   return stamp.str();
@@ -153,7 +155,10 @@ void run_model(const std::string &name, const ModelSettings &settings,
     }
   }
 
+  const auto start = std::chrono::steady_clock::now();
   const auto results = run_all_runs<Model>(settings, threads);
+  const std::chrono::duration<double> elapsed =
+      std::chrono::steady_clock::now() - start;
 
   fs::create_directories(output_dir);
 
@@ -175,13 +180,17 @@ void run_model(const std::string &name, const ModelSettings &settings,
     for (const auto &result : results) {
       rows.push_back(result.series[k]);
     }
-    write_csv(output_dir / (name + "_arrival_" + std::to_string(arrival) + ".csv"),
+    write_csv(output_dir /
+                  (name + "_arrival_" + std::to_string(arrival) + ".csv"),
               frames, rows);
   }
 
   std::cout << "[" << name << "] seed=" << settings.seed
             << " n_0=" << settings.n_0 << " m_0=" << settings.m_0
             << " t_max=" << settings.t_max << " runs=" << settings.runs << "\n";
+  std::cout << "  time: " << std::fixed << std::setprecision(3) << elapsed.count()
+            << " s for " << settings.runs << " runs on "
+            << std::min(threads, settings.runs) << " threads\n";
   for (std::size_t run = 0; run < results.size(); ++run) {
     const auto &degrees = results[run].degrees;
     const std::size_t total_degree =
@@ -204,7 +213,8 @@ void add_model(CLI::App &app, const std::string &name,
   sub->configurable(true);
 
   auto settings = std::make_shared<ModelSettings>();
-  sub->add_option("--seed", settings->seed, "Seed of the first run; run i uses seed + i")
+  sub->add_option("--seed", settings->seed,
+                  "Seed of the first run; run i uses seed + i")
       ->required();
   sub->add_option("--n_0", settings->n_0, "Initial number of vertices")
       ->required();
@@ -215,8 +225,9 @@ void add_model(CLI::App &app, const std::string &name,
   sub->add_option("--runs", settings->runs, "Number of independent runs")
       ->required()
       ->check(CLI::PositiveNumber);
-  sub->add_option("--arrival_times", settings->arrival_times,
-                  "Arrival times (1 to t_max) of the vertices whose degree is traced")
+  sub->add_option(
+         "--arrival_times", settings->arrival_times,
+         "Arrival times (1 to t_max) of the vertices whose degree is traced")
       ->required();
 
   sub->callback([name, settings, &threads, output_dir] {
@@ -224,21 +235,26 @@ void add_model(CLI::App &app, const std::string &name,
   });
 }
 
-}  // namespace
+} // namespace
 
 int main(int argc, char **argv) {
   CLI::App app{"Grow networks according to network growth models"};
 
   std::size_t threads = std::max(1u, std::thread::hardware_concurrency());
-  app.add_option("--threads", threads, "Number of threads used to run simulations")
+  app.add_option("--threads", threads,
+                 "Number of threads used to run simulations")
       ->check(CLI::PositiveNumber);
-  app.set_config("--config", "", "TOML file describing the models to run", true);
+  app.set_config("--config", "", "TOML file describing the models to run",
+                 true);
   app.require_subcommand(1);
 
   const fs::path output_dir = fs::path("output") / timestamp_now();
   add_model<BarabasiAlbertModel>(app, "barabasi_albert",
-                                 "Barabasi-Albert preferential attachment", threads,
-                                 output_dir);
+                                 "Barabasi-Albert preferential attachment",
+                                 threads, output_dir);
+  add_model<GrowthRandomAttachmentModel>(
+      app, "growth_random_attachment", "Growth with uniform random attachment",
+      threads, output_dir);
 
   try {
     app.parse(argc, argv);
