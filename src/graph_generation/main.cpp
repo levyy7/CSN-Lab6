@@ -23,6 +23,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -39,6 +40,7 @@ struct ModelSettings {
 };
 
 struct RunResult {
+  std::size_t initial_vertices = 0;
   // Degree of every vertex at t_max.
   std::vector<std::size_t> degrees;
   // One series per arrival time: its degree at each frame from arrival to
@@ -46,17 +48,34 @@ struct RunResult {
   std::vector<std::vector<std::size_t>> series;
 };
 
+// Models that take the initial vertex count as a constructor argument take
+// (n_0, m_0, seed); the others build their own seed graph and take (m_0, seed).
+template <typename Model>
+constexpr bool takes_n_0 =
+    std::is_constructible_v<Model, std::size_t, std::size_t, std::uint64_t>;
+
+template <typename Model>
+Model make_model(const ModelSettings &settings, std::uint64_t seed) {
+  if constexpr (takes_n_0<Model>) {
+    return Model(settings.n_0, settings.m_0, seed);
+  } else {
+    return Model(settings.m_0, seed);
+  }
+}
+
 template <typename Model>
 RunResult run_once(const ModelSettings &settings, std::uint64_t seed) {
-  Model network(settings.n_0, settings.m_0, seed);
+  Model network = make_model<Model>(settings, seed);
+  const std::size_t initial = network.num_vertices();
 
-  // The vertex added at frame `arrival` has index n_0 + arrival - 1.
+  // The vertex added at frame `arrival` has index initial + arrival - 1.
   std::vector<std::size_t> tracked;
   for (std::size_t arrival : settings.arrival_times) {
-    tracked.push_back(settings.n_0 + arrival - 1);
+    tracked.push_back(initial + arrival - 1);
   }
 
   RunResult result;
+  result.initial_vertices = initial;
   result.series.resize(settings.arrival_times.size());
   for (std::size_t t = 1; t <= settings.t_max; ++t) {
     network.advance_time();
@@ -187,10 +206,11 @@ void run_model(const std::string &name, const ModelSettings &settings,
   }
 
   std::cout << "[" << name << "] seed=" << settings.seed
-            << " n_0=" << settings.n_0 << " m_0=" << settings.m_0
-            << " t_max=" << settings.t_max << " runs=" << settings.runs << "\n";
-  std::cout << "  time: " << std::fixed << std::setprecision(3) << elapsed.count()
-            << " s for " << settings.runs << " runs on "
+            << " n_0=" << results.front().initial_vertices
+            << " m_0=" << settings.m_0 << " t_max=" << settings.t_max
+            << " runs=" << settings.runs << "\n";
+  std::cout << "  time: " << std::fixed << std::setprecision(3)
+            << elapsed.count() << " s for " << settings.runs << " runs on "
             << std::min(threads, settings.runs) << " threads\n";
   for (std::size_t run = 0; run < results.size(); ++run) {
     const auto &degrees = results[run].degrees;
@@ -217,8 +237,10 @@ void add_model(CLI::App &app, const std::string &name,
   sub->add_option("--seed", settings->seed,
                   "Seed of the first run; run i uses seed + i")
       ->required();
-  sub->add_option("--n_0", settings->n_0, "Initial number of vertices")
-      ->required();
+  if constexpr (takes_n_0<Model>) {
+    sub->add_option("--n_0", settings->n_0, "Initial number of vertices")
+        ->required();
+  }
   sub->add_option("--m_0", settings->m_0, "Edges added by each new vertex")
       ->required();
   sub->add_option("--t_max", settings->t_max, "Number of frames to simulate")

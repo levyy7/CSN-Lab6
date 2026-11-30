@@ -9,7 +9,7 @@
 
 class GrowthRandomAttachmentModel : public NetworkModel {
 public:
-  GrowthRandomAttachmentModel(std::size_t n_0, std::size_t m_0, std::uint64_t seed);
+  GrowthRandomAttachmentModel(std::size_t m_0, std::uint64_t seed);
 
 protected:
   void evolve() override;

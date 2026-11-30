@@ -10,7 +10,8 @@
 
 class NoGrowthPreferentialAttachmentModel : public NetworkModel {
 public:
-  NoGrowthPreferentialAttachmentModel(std::size_t n_0, std::size_t m_0, std::uint64_t seed);
+  NoGrowthPreferentialAttachmentModel(std::size_t n_0, std::size_t m_0,
+                                      std::uint64_t seed);
 
   void add_edge(std::size_t u, std::size_t v) override;
   const std::vector<std::size_t> &edges() const { return edges_; }
@@ -23,7 +24,7 @@ private:
   bool has_edge(std::size_t u, std::size_t v) const;
 
   std::vector<std::size_t> edges_;
-  std::mt19937 gen_;
+  std::mt19937_64 gen_;
 };
 
 #endif

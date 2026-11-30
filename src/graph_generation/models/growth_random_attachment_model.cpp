@@ -4,13 +4,19 @@
 #include <stdexcept>
 #include <vector>
 
-GrowthRandomAttachmentModel::GrowthRandomAttachmentModel(std::size_t n_0,
-                                                         std::size_t m_0,
+GrowthRandomAttachmentModel::GrowthRandomAttachmentModel(std::size_t m_0,
                                                          std::uint64_t seed)
-    : NetworkModel(n_0, m_0), gen_(seed) {
-  if (m_0 > n_0) {
+    : NetworkModel(m_0 + 1, m_0), gen_(seed) {
+  if (m_0 == 0) {
     throw std::invalid_argument(
-        "GrowthRandomAttachmentModel requires m_0 <= n_0");
+        "GrowthRandomAttachmentModel requires m_0 >= 1");
+  }
+
+  const std::size_t n_0 = m_0 + 1;
+  for (std::size_t i = 0; i < n_0; ++i) {
+    for (std::size_t j = 0; j < i; ++j) {
+      add_edge(i, j);
+    }
   }
 }
 
