@@ -7,13 +7,13 @@ source("degree_distribution.R")
 #                              INPUT / OUTPUT                                 #
 # --------------------------------------------------------------------------- #
 
-file_list = read.table("../../output/2026-11-27_21-17-03.txt", header = TRUE,
-                       as.is = c("name", "type", "file", "ti"))
+data_folder <- "../../output/n-10000000_m-2"
+file_list = list.files(data_folder, ".csv")
 
-results_folder <- "../../results/2026-11-27_tables/"
+results_folder <- "../../results/n-10000000_m-2_tables/"
 dir.create(results_folder, recursive=TRUE, showWarnings = FALSE)
 
-plots_folder <- "../../results/2026-11-27_plots/"
+plots_folder <- "../../results/n-10000000_m-2_plots/"
 dir.create(plots_folder, recursive=TRUE, showWarnings = FALSE)
 
 file.create(paste0(results_folder, "distr_summary_table.txt"))
@@ -30,35 +30,37 @@ for (i in 1:4) {
 
 # --------------------------------------------------------------------------- #
 
-BA_arrival_files = which(file_list$name=="Barabasi-Albert" & 
-                         file_list$type=="arrival")
-BA_degree_file = which(file_list$name=="Barabasi-Albert" & 
-                         file_list$type=="degree")
+BA_arrival_files = which(grepl('barabasi', file_list, fixed=TRUE) & 
+                         grepl('arrival', file_list, fixed=TRUE))
+BA_degree_file = which(grepl('barabasi', file_list, fixed=TRUE) & 
+                       grepl('degree', file_list, fixed=TRUE))
 
-RND_arrival_files = which(file_list$name=="Growth Rnd. Att." & 
-                          file_list$type=="arrival")
-RND_degree_file = which(file_list$name=="Growth Rnd. Att." & 
-                        file_list$type=="degree")
+RND_arrival_files = which(grepl('random', file_list, fixed=TRUE) & 
+                          grepl('arrival', file_list, fixed=TRUE))
+RND_degree_file = which(grepl('random', file_list, fixed=TRUE) & 
+                        grepl('degree', file_list, fixed=TRUE))
 
-NG_arrival_file = which(file_list$name=="No-growth Pref. Att." & 
-                         file_list$type=="arrival")
+NG_arrival_files = which(grepl('preferential', file_list, fixed=TRUE) & 
+                         grepl('arrival', file_list, fixed=TRUE))
 
-NG_degree_file = which(file_list$name=="No-growth Pref. Att." & 
-                       file_list$type=="degree")
+NG_degree_file = which(grepl('preferential', file_list, fixed=TRUE) & 
+                       grepl('degree', file_list, fixed=TRUE))
 
+file_list <- file.path(data_folder, file_list)
 
 # --------------------------------------------------------------------------- #
 #                               DEGREE SCALING                                #
 # --------------------------------------------------------------------------- #
 
+# TODO: obtain from file
+nodes <- c(1,10,100,1000)
+m0 <- 2   
+n0 <- 3
+
 # Growth and preferential attachment ---------------------------------------- #
 
-nodes <- file_list$ti[BA_arrival_files]
-m0 <- 2   # TODO: obtain from file
-n0 <- 1000
-
 time_series <- lapply(1:length(BA_arrival_files), function(i) 
-    colMeans(fread(file_list$file[BA_arrival_files[i]], header=TRUE)))
+    colMeans(fread(file_list[BA_arrival_files[i]], header=TRUE)))
 
 for (i in 1:length(nodes)) {
   time_series[[i]] <- time_series[[i]] * (nodes[i]^(1/2))
@@ -71,12 +73,8 @@ plot_scaling(time_series, nodes, plots_folder, "growth_pref_",
 
 # Growth and random attachment ---------------------------------------------- #
 
-nodes <- file_list$ti[RND_arrival_files]
-m0 <- 2
-n0 <- 1000
-
 time_series <- lapply(1:length(RND_arrival_files), function(i) 
-  colMeans(fread(file_list$file[RND_arrival_files[i]], header=TRUE)))
+  colMeans(fread(file_list[RND_arrival_files[i]], header=TRUE)))
 
 for (i in 1:length(nodes)) {
   time_series[[i]] <- time_series[[i]] + m0 * log(n0 + nodes[i] - 1) - m0
@@ -89,12 +87,8 @@ plot_scaling(time_series, nodes, plots_folder, "growth_rnd_",
 
 # No growth and preferential attachment ------------------------------------- #
 
-nodes <- file_list$ti[NG_arrival_files]
-m0 <- 2
-n0 <- 1000
-
 time_series <- lapply(1:length(NG_arrival_files), function(i) 
-  colMeans(fread(file_list$file[NG_arrival_files[i]], header=TRUE)))
+  colMeans(fread(file_list[NG_arrival_files[i]], header=TRUE)))
 
 fit_scaling(time_series, results_folder, "no_growth", nodes)
 plot_scaling(time_series, nodes, plots_folder, "no_growth_", 
@@ -106,21 +100,21 @@ plot_scaling(time_series, nodes, plots_folder, "no_growth_",
 #                             DEGREE DISTRIBUTION                             #
 # --------------------------------------------------------------------------- #
 
-df <- fread(file_list$file[BA_degree_file], header=TRUE)
+df <- fread(file_list[BA_degree_file], header=TRUE)
 deg_seq <- colMeans(df)
 
 fit_distribution(deg_seq, results_folder, "growth_pref")
 plot_distribution(deg_seq, plots_folder, "growth_pref", "Growth + Pref.")
 
 
-df <- fread(file_list$file[RND_degree_file], header=TRUE)
+df <- fread(file_list[RND_degree_file], header=TRUE)
 deg_seq <- colMeans(df)
 
 fit_distribution(deg_seq, results_folder, "growth_rnd")
 plot_distribution(deg_seq, plots_folder, "growth_rnd", "Growth + Rand.")
 
 
-df <- fread(file_list$file[NG_degree_file], header=TRUE)
+df <- fread(file_list[NG_degree_file], header=TRUE)
 deg_seq <- colMeans(df)
 
 fit_distribution(deg_seq, results_folder, "no_growth")
