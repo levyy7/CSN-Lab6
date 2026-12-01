@@ -50,24 +50,37 @@ threads = 4              # optional
 
 [barabasi_albert]
 seed = 42                # run i uses seed + i
-n_0 = 5                  # initial number of vertices
 m_0 = 3                  # edges added by each new vertex
 t_max = 10000            # number of frames to simulate
 runs = 10                # independent runs of this model
-arrival_times = [1, 10, 100, 1000]  # arrival times (1 to t_max) of the traced vertices
+arrival_times = [1, 10, 100, 1000]  # arrival frames (1 to t_max) of the traced vertices
+
+[no_growth_preferential_attachment]
+seed = 42
+n_0 = 10000              # number of vertices (fixed for this model)
+m_0 = 3
+t_max = 10000
+runs = 10
+arrival_times = [1, 10, 100, 1000]  # vertex indices (below n_0) of the traced vertices
 ```
+
+The growing models start from a complete graph on `m_0 + 1` vertices, so they take no `n_0`. The fixed-size model takes `n_0`.
 
 Available models:
 
 - `barabasi_albert`: each new vertex connects to `m_0` existing vertices chosen with probability proportional to their degree (preferential attachment).
 - `growth_random_attachment`: each new vertex connects to `m_0` distinct existing vertices chosen uniformly at random.
-- `no_growth_preferential_attachment`: the number of vertices stays at `n_0`. Each frame adds `m_0` edges between vertices chosen with probability proportional to their degree plus one. This model does not take `arrival_times`.
+- `no_growth_preferential_attachment`: the number of vertices stays at `n_0`. Each frame adds `m_0` edges between vertices chosen with probability proportional to their degree plus one.
 
 ### Outputs
 
 Each run writes its results to `output/<timestamp>/` in the directory the program is run from. The timestamp is the start time of the run, so several models share one folder. For each model `<name>` there are:
 
 - `<name>_degree_sequence.csv`: the degrees of all vertices at `t_max`, sorted from highest to lowest within each run. The header holds the ranks `1, 2, ..., n`, where `n` is the number of vertices, so column `k` is the `k`-th largest degree.
-- `<name>_arrival_<t>.csv`, one file per entry of `arrival_times` (only for the growing models): the degree of the vertex that arrived at frame `t`, from its arrival to `t_max`. The header holds the frames `t, t+1, ..., t_max`.
+- `<name>_arrival_<k>.csv`, one file per entry of `arrival_times`:
+  - For the growing models, `k` is an arrival frame: the degree of the vertex that arrived at frame `k`, from that frame to `t_max`. The vertex that arrives at frame `t` has index `m_0 + t`.
+  - For the no-growth model, `k` is a vertex index: the degree of vertex `k` at every frame from 1 to `t_max`.
 
-In every file, each row is one run. Run `i` uses seed `seed + i`, so row `i` is run `i`. The initial `n_0` vertices have indices `0` to `n_0 - 1`, so the vertex that arrives at frame `t` has index `n_0 + t - 1`.
+  The header holds the frames the series covers.
+
+In every file, each row is one run. Run `i` uses seed `seed + i`, so row `i` is run `i`.

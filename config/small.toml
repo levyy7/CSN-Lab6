@@ -20,3 +20,4 @@ n_0 = 10000   # initial number of vertices
 m_0 = 3       # edges added by each new vertex
 t_max = 10000 # number of frames (vertices added) to simulate
 runs = 10     # independent runs of this model
+arrival_times = [1, 10, 100, 1000] # vertex indices (below n_0) whose degree is traced

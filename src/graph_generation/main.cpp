@@ -30,6 +30,14 @@ namespace {
 
 namespace fs = std::filesystem;
 
+// How the entries of arrival_times are read.
+enum class TraceMode {
+  // Growing models: the vertex added at frame t, traced from frame t on.
+  ArrivalFrames,
+  // Fixed-size models: the vertex with index k, traced from frame 1 on.
+  VertexIndices,
+};
+
 struct ModelSettings {
   std::uint64_t seed = 0;
   std::size_t n_0 = 0;
@@ -37,16 +45,28 @@ struct ModelSettings {
   std::size_t t_max = 0;
   std::size_t runs = 0;
   std::vector<std::size_t> arrival_times;
+  TraceMode trace = TraceMode::ArrivalFrames;
 };
 
 struct RunResult {
   std::size_t initial_vertices = 0;
   // Degree of every vertex at t_max.
   std::vector<std::size_t> degrees;
-  // One series per arrival time: its degree at each frame from arrival to
-  // t_max.
+  // One series per traced vertex: its degree at each frame from its first
+  // traced frame to t_max.
   std::vector<std::vector<std::size_t>> series;
 };
+
+std::size_t first_frame(const ModelSettings &settings, std::size_t arrival) {
+  return settings.trace == TraceMode::ArrivalFrames ? arrival : 1;
+}
+
+std::size_t traced_index(const ModelSettings &settings, std::size_t arrival,
+                         std::size_t initial_vertices) {
+  return settings.trace == TraceMode::ArrivalFrames
+             ? initial_vertices + arrival - 1
+             : arrival;
+}
 
 // Models that take the initial vertex count as a constructor argument take
 // (n_0, m_0, seed); the others build their own seed graph and take (m_0, seed).
@@ -68,10 +88,11 @@ RunResult run_once(const ModelSettings &settings, std::uint64_t seed) {
   Model network = make_model<Model>(settings, seed);
   const std::size_t initial = network.num_vertices();
 
-  // The vertex added at frame `arrival` has index initial + arrival - 1.
   std::vector<std::size_t> tracked;
+  std::vector<std::size_t> first;
   for (std::size_t arrival : settings.arrival_times) {
-    tracked.push_back(initial + arrival - 1);
+    tracked.push_back(traced_index(settings, arrival, initial));
+    first.push_back(first_frame(settings, arrival));
   }
 
   RunResult result;
@@ -80,7 +101,7 @@ RunResult run_once(const ModelSettings &settings, std::uint64_t seed) {
   for (std::size_t t = 1; t <= settings.t_max; ++t) {
     network.advance_time();
     for (std::size_t k = 0; k < tracked.size(); ++k) {
-      if (settings.arrival_times[k] <= t) {
+      if (first[k] <= t) {
         result.series[k].push_back(network.degree(tracked[k]));
       }
     }
@@ -169,9 +190,14 @@ void run_model(const std::string &name, const ModelSettings &settings,
     throw std::runtime_error("[" + name + "] arrival_times must be distinct");
   }
   for (std::size_t arrival : settings.arrival_times) {
-    if (arrival < 1 || arrival > settings.t_max) {
+    if (settings.trace == TraceMode::ArrivalFrames) {
+      if (arrival < 1 || arrival > settings.t_max) {
+        throw std::runtime_error("[" + name +
+                                 "] arrival_times must be between 1 and t_max");
+      }
+    } else if (arrival >= settings.n_0) {
       throw std::runtime_error("[" + name +
-                               "] arrival_times must be between 1 and t_max");
+                               "] arrival_times must be smaller than n_0");
     }
   }
 
@@ -194,8 +220,9 @@ void run_model(const std::string &name, const ModelSettings &settings,
 
   for (std::size_t k = 0; k < settings.arrival_times.size(); ++k) {
     const std::size_t arrival = settings.arrival_times[k];
-    std::vector<std::size_t> frames(settings.t_max - arrival + 1);
-    std::iota(frames.begin(), frames.end(), arrival);
+    const std::size_t first = first_frame(settings, arrival);
+    std::vector<std::size_t> frames(settings.t_max + 1 - first);
+    std::iota(frames.begin(), frames.end(), first);
     std::vector<std::vector<std::size_t>> rows;
     for (const auto &result : results) {
       rows.push_back(result.series[k]);
@@ -229,11 +256,12 @@ void run_model(const std::string &name, const ModelSettings &settings,
 template <typename Model>
 void add_model(CLI::App &app, const std::string &name,
                const std::string &description, std::size_t &threads,
-               const fs::path &output_dir, bool traces_arrivals) {
+               const fs::path &output_dir, TraceMode trace) {
   auto *sub = app.add_subcommand(name, description);
   sub->configurable(true);
 
   auto settings = std::make_shared<ModelSettings>();
+  settings->trace = trace;
   sub->add_option("--seed", settings->seed,
                   "Seed of the first run; run i uses seed + i")
       ->required();
@@ -248,12 +276,11 @@ void add_model(CLI::App &app, const std::string &name,
   sub->add_option("--runs", settings->runs, "Number of independent runs")
       ->required()
       ->check(CLI::PositiveNumber);
-  if (traces_arrivals) {
-    sub->add_option(
-           "--arrival_times", settings->arrival_times,
-           "Arrival times (1 to t_max) of the vertices whose degree is traced")
-        ->required();
-  }
+  sub->add_option("--arrival_times", settings->arrival_times,
+                  "Vertices whose degree is traced: arrival frames (1 to "
+                  "t_max) for growing "
+                  "models, vertex indices (below n_0) for fixed-size models")
+      ->required();
 
   sub->callback([name, settings, &threads, output_dir] {
     run_model<Model>(name, *settings, threads, output_dir);
@@ -277,14 +304,14 @@ int main(int argc, char **argv) {
   const fs::path output_dir = fs::path("output") / timestamp_now();
   add_model<BarabasiAlbertModel>(app, "barabasi_albert",
                                  "Barabasi-Albert preferential attachment",
-                                 threads, output_dir, true);
+                                 threads, output_dir, TraceMode::ArrivalFrames);
   add_model<GrowthRandomAttachmentModel>(
       app, "growth_random_attachment", "Growth with uniform random attachment",
-      threads, output_dir, true);
+      threads, output_dir, TraceMode::ArrivalFrames);
   add_model<NoGrowthPreferentialAttachmentModel>(
       app, "no_growth_preferential_attachment",
       "Preferential attachment without vertex growth", threads, output_dir,
-      false);
+      TraceMode::VertexIndices);
 
   try {
     app.parse(argc, argv);
