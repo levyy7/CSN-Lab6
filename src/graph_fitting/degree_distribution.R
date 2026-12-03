@@ -22,12 +22,6 @@ minus_log_likelihood_zeta_right <- function(gamma) {
   gamma * M_l + N * log(sum((1:kmax)^(-gamma)))
 }
 
-minus_log_likelihood_altmann <- function(gamma, delta) {
-  c <- 1 / (sum(sapply(1:N, function(k) k^(-gamma) * exp(-delta*k))))
-  gamma * M_l + delta * M - N * log(c)
-}
-
-
 # Model functions to generate the degree distributions (visualization)
 
 f_poisson <- function(k, lambda) {
@@ -46,11 +40,6 @@ f_zeta_trunc <- function(k, gamma, kmax) {
   k^(-gamma) / sum(sapply(1:kmax, function(i) i^(-gamma)))
 }
 
-f_altmann <- function(k, gamma, delta) {
-  c <- 1 / (sum(sapply(1:N, function(k) k^(-gamma) * exp(-delta*k))))
-  c * k^(-gamma) * exp(-delta * k)
-}
-
 
 # --------------------------------------------------------------------------- #
 #                      LOG_LIKELIHOOD AND AKAIKE SCORES                       #
@@ -66,9 +55,10 @@ fit_distribution <- function(deg_seq, folder, name) {
   
   best_model <<- 0 # save best model to do the plots later
   second_model <<- 0
-  best_parameters <<- array(dim = 7)
+  best_parameters <<- array(dim = 5)
 
-  deg_seq <- which(deg_seq != 0) # should not be necessary !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+  # remove nodes without connections
+  deg_seq <- deg_seq[which(deg_seq != 0)]
   
   N <<- length(deg_seq)
   M <<- sum(deg_seq)
@@ -96,28 +86,20 @@ fit_distribution <- function(deg_seq, folder, name) {
                        upper = c(0.9999999))
   
   mle_zeta <- mle(minus_log_likelihood_zeta,
-                  start = list(gamma = 2),
+                  start = list(gamma = 3),
                   method = "L-BFGS-B",
                   lower = c(1.0000001))
   
   mle_zeta_right <- mle(minus_log_likelihood_zeta_right,
-                        start = list(gamma = 2),
+                        start = list(gamma = 3),
                         method = "L-BFGS-B",
                         lower = c(1.0000001))
-  
-  mle_altmann <- mle(minus_log_likelihood_altmann,
-                     start = list(gamma = 1, delta = 1),
-                     method = "L-BFGS-B",
-                     lower = c(0.0000001, 0.0000001),
-                     upper = c(100, 100))
   
   best_parameters <<- c(attributes(summary(mle_poisson))$coef[1], 
                         attributes(summary(mle_geometric))$coef[1], 
                         attributes(summary(mle_zeta))$coef[1], 
                         attributes(summary(mle_zeta_right))$coef[1], 
-                        kmax,
-                        attributes(summary(mle_altmann))$coef[1], 
-                        attributes(summary(mle_altmann))$coef[2])
+                        kmax)
   
   # Write estimated parameters
   parameters_table <- paste0(results_folder, "/distr_parameters_table.txt")
@@ -132,8 +114,7 @@ fit_distribution <- function(deg_seq, folder, name) {
            get_AIC(attributes(summary(mle_geometric))$m2logL, 1, N),
            2*minus_log_likelihood_zeta(3),
            get_AIC(attributes(summary(mle_zeta))$m2logL, 1, N),
-           get_AIC(attributes(summary(mle_zeta_right))$m2logL, 2, N),
-           get_AIC(attributes(summary(mle_altmann))$m2logL, 2, N))
+           get_AIC(attributes(summary(mle_zeta_right))$m2logL, 2, N))
   
   AIC_sorted <- sort(AIC, index.return = TRUE)
   AIC_best <- AIC_sorted$x[1]
@@ -170,13 +151,10 @@ get_model_label <- function(model, params) {
     sprintf("Model: Zeta distribution with gamma = 3")
   } else if (model == 4) {
     sprintf("Model: Zeta distribution with gamma = %.3f", params[3])
-  } else if (model == 5) {
+  } else {
     sprintf("Model: Right-trunc. zeta distr. with gamma = %.3f, kmax = %i", 
             params[4], params[5])
-  } else {
-    sprintf("Model: Altmann distribution with gamma = %.3f, delta = %.3f", 
-            params[6], params[7])
-  }
+  } 
 }
 
 get_model_evaluation <- function(model, params, x_dist) {
@@ -188,11 +166,9 @@ get_model_evaluation <- function(model, params, x_dist) {
     sapply(x_dist, function(k) f_zeta(k, 3))
   } else if (model == 4) {
     sapply(x_dist, function(k) f_zeta(k, params[3]))
-  } else if (model == 5) {
-    sapply(x_dist, function(k) f_zeta_trunc(k, params[4], params[5]))
   } else {
-    sapply(x_dist, function(k) f_altmann(k, params[6], params[7]))
-  }
+    sapply(x_dist, function(k) f_zeta_trunc(k, params[4], params[5]))
+  } 
 }
 
 
@@ -228,7 +204,7 @@ plot_distribution <- function(deg_seq, folder, file_name, display_name) {
     geom_path(aes(x=x_dist, y=y_dist_2), colour = "darkgoldenrod1", 
               linewidth = 0.8) +
     
-    labs(title = sprintf("Comparison with the two best models, %s", 
+    labs(title = sprintf("%s, 1st (red) and 2nd (yellow) best models", 
                          display_name),
          subtitle = sprintf("1st - %s\n2nd - %s", model_str, model_str_2), 
          x = "degree (k)", y = "n(k)/N") +

@@ -7,18 +7,18 @@ source("degree_distribution.R")
 #                              INPUT / OUTPUT                                 #
 # --------------------------------------------------------------------------- #
 
-data_folder <- "../../output/n-10000000_m-2"
+data_folder <- "../../output/n-1000000_m-3"
 file_list = list.files(data_folder, ".csv")
 
-results_folder <- "../../results/n-10000000_m-2_tables/"
+results_folder <- "../../results/n-1000000_m-3_tables/"
 dir.create(results_folder, recursive=TRUE, showWarnings = FALSE)
 
-plots_folder <- "../../results/n-10000000_m-2_plots/"
+plots_folder <- "../../results/n-1000000_m-3_plots/"
 dir.create(plots_folder, recursive=TRUE, showWarnings = FALSE)
 
 file.create(paste0(results_folder, "distr_summary_table.txt"))
 
-network_names <- c("distr", "growth_pref", "growth_rnd", "no_growth_pref")
+network_names <- c("distr", "growth_pref", "growth_rnd", "no_growth")
 table_names <- c("_parameters_table.txt", "_aic_table.txt", 
                  "_weights_table.txt")
 
@@ -52,10 +52,9 @@ file_list <- file.path(data_folder, file_list)
 #                               DEGREE SCALING                                #
 # --------------------------------------------------------------------------- #
 
-# TODO: obtain from file
 nodes <- c(1,10,100,1000)
-m0 <- 2   
-n0 <- 3
+m0 <- 3   
+n0 <- 4
 
 # Growth and preferential attachment ---------------------------------------- #
 
@@ -87,6 +86,8 @@ plot_scaling(time_series, nodes, plots_folder, "growth_rnd_",
 
 # No growth and preferential attachment ------------------------------------- #
 
+n0 <- 1000000
+
 time_series <- lapply(1:length(NG_arrival_files), function(i) 
   colMeans(fread(file_list[NG_arrival_files[i]], header=TRUE)))
 
@@ -95,27 +96,26 @@ plot_scaling(time_series, nodes, plots_folder, "no_growth_",
              "NoGrowth + Pref.", 2, m0, n0)
 
 
-
 # --------------------------------------------------------------------------- #
 #                             DEGREE DISTRIBUTION                             #
 # --------------------------------------------------------------------------- #
 
 df <- fread(file_list[BA_degree_file], header=TRUE)
-deg_seq <- colMeans(df)
+deg_seq <- round(colMeans(df))
 
 fit_distribution(deg_seq, results_folder, "growth_pref")
 plot_distribution(deg_seq, plots_folder, "growth_pref", "Growth + Pref.")
 
 
 df <- fread(file_list[RND_degree_file], header=TRUE)
-deg_seq <- colMeans(df)
+deg_seq <- round(colMeans(df))
 
 fit_distribution(deg_seq, results_folder, "growth_rnd")
 plot_distribution(deg_seq, plots_folder, "growth_rnd", "Growth + Rand.")
 
 
 df <- fread(file_list[NG_degree_file], header=TRUE)
-deg_seq <- colMeans(df)
+deg_seq <- round(colMeans(df))
 
 fit_distribution(deg_seq, results_folder, "no_growth")
 plot_distribution(deg_seq, plots_folder, "no_growth", "NoGrowth + Pref.")
