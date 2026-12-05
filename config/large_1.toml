@@ -3,21 +3,21 @@ threads = 4
 [barabasi_albert]
 seed = 42
 m_0 = 2
-t_max = 999997
-runs = 25
+t_max = 100000
+runs = 10000
 arrival_times = [1, 10, 100, 1000]
 
 [growth_random_attachment]
 seed = 42
 m_0 = 2
-t_max = 999997
-runs = 25
+t_max = 100000
+runs = 10000
 arrival_times = [1, 10, 100, 1000]
 
 [no_growth_preferential_attachment]
 seed = 42
-n_0 = 1000000
+n_0 = 10000
 m_0 = 2
-t_max = 999997
-runs = 25
+t_max = 100000
+runs = 10000
 arrival_times = [1, 10, 100, 1000]
