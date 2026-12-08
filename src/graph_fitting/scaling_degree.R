@@ -93,9 +93,10 @@ fit_scaling <- function(time_series, folder, name, nodes) {
     # Model 4: f(t) = a * log(t + d)
     lm_4 <- lm(degree ~ log(time), df)
     a_ini_4 <- as.numeric(coef(lm_4)[1])
-    suppressWarnings(nls_4 <- nlsLM(degree ~ a * log(time + d),
-      data = df,
-      start = list(a = a_ini_4, d = 0)
+    suppressWarnings(
+      nls_4 <- nlsLM(degree ~ a * log(time + d),
+        data = df,
+        start = list(a = a_ini_4, d = 0)
     ))
     
     # Model variants ----------------------------------------- #
@@ -107,22 +108,25 @@ fit_scaling <- function(time_series, folder, name, nodes) {
     lm_1p <- lm(degree ~ sqrt(time), df)
     
     # Model 2+: f(t) = a * t^b + d
-    nls_2p <- nlsLM(degree ~ a * time^b + d,
-                    data = df,
-                    start = list(a = a_ini_2, b = b_ini_2, d = 0)
-    )
+    suppressWarnings(
+      nls_2p <- nlsLM(degree ~ a * time^b + d,
+        data = df,
+        start = list(a = a_ini_2, b = b_ini_2, d = 0)
+    ))
     
     # Model 3+: f(t) = a * e^(c*t) + d
-    nls_3p <- nlsLM(degree ~ a * exp(c * time) + d,
-                    data = df,
-                    start = list(a = a_ini_3, c = c_ini_3, d = 0)
-    )
+    suppressWarnings(
+      nls_3p <- nlsLM(degree ~ a * exp(c * time) + d,
+        data = df,
+        start = list(a = a_ini_3, c = c_ini_3, d = 0)
+    ))
     
     # Model 4+: f(t) = a * log(t + d1) + d2
-    nls_4p <- nlsLM(degree ~ a * log(time + d1) + d2,
-                                    data = df,
-                                    start = list(a = a_ini_4, d1 = 0, d2 = 0)
-    )
+    suppressWarnings(
+      nls_4p <- nlsLM(degree ~ a * log(time + d1) + d2,
+        data = df,
+        start = list(a = a_ini_4, d1 = 0, d2 = 0)
+    ))
     
     # -------------------------------------------------------- #
     
