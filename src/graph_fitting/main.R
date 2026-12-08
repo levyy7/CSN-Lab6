@@ -3,17 +3,19 @@ library(data.table)
 source("scaling_degree.R")
 source("degree_distribution.R")
 
+options(digits = 3)
+
 # --------------------------------------------------------------------------- #
 #                              INPUT / OUTPUT                                 #
 # --------------------------------------------------------------------------- #
 
-data_folder <- "../../output/n-1000000_m-3"
+data_folder <- "../../output/n100000_m2"
 file_list <- list.files(data_folder, ".csv")
 
-results_folder <- "../../results/n-1000000_m-3_tables/"
+results_folder <- "../../results/n100000_m2_tables/"
 dir.create(results_folder, recursive = TRUE, showWarnings = FALSE)
 
-plots_folder <- "../../results/n-1000000_m-3_plots/"
+plots_folder <- "../../results/n100000_m2_plots/"
 dir.create(plots_folder, recursive = TRUE, showWarnings = FALSE)
 
 file.create(paste0(results_folder, "distr_summary_table.txt"))
@@ -55,8 +57,8 @@ file_list <- file.path(data_folder, file_list)
 # --------------------------------------------------------------------------- #
 
 nodes <- c(1, 10, 100, 1000)
-m0 <- 3
-n0 <- 4
+m0 <- 2
+n0 <- 3
 
 # Growth and preferential attachment ---------------------------------------- #
 
@@ -94,8 +96,7 @@ plot_scaling(
 
 # No growth and preferential attachment ------------------------------------- #
 
-m0 <- 2 # must match m_0 in the simulation config
-n0 <- 10000 # must match n_0 in the simulation config (not 1e6)
+n0 <- 10000 
 
 time_series <- lapply(1:length(NG_arrival_files), function(i) {
   colMeans(fread(file_list[NG_arrival_files[i]], header = TRUE))
@@ -110,6 +111,7 @@ plot_scaling(
 # sanity check of Eq. 7: fitted slope of model 0 vs 2*m0/n0
 cat("theory slope:", 2 * m0 / n0, "\n")
 cat("fitted slopes:", best_parameters[, 1], "\n")
+
 # --------------------------------------------------------------------------- #
 #                             DEGREE DISTRIBUTION                             #
 # --------------------------------------------------------------------------- #
