@@ -70,7 +70,7 @@ Available models:
 
 - `barabasi_albert`: each new vertex connects to `m_0` existing vertices chosen with probability proportional to their degree (preferential attachment).
 - `growth_random_attachment`: each new vertex connects to `m_0` distinct existing vertices chosen uniformly at random.
-- `no_growth_preferential_attachment`: the number of vertices stays at `n_0`. Each frame adds `m_0` edges between vertices chosen with probability proportional to their degree plus one.
+- `no_growth_preferential_attachment`: the number of vertices stays at `n_0`. Each frame picks one vertex uniformly at random, then connects it to `m_0` vertices it is not yet connected to, chosen with probability proportional to their degree plus one.
 
 ### Outputs
 

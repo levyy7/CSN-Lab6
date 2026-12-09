@@ -6,34 +6,46 @@
 NoGrowthPreferentialAttachmentModel::NoGrowthPreferentialAttachmentModel(
     std::size_t n_0, std::size_t m_0, std::uint64_t seed)
     : NetworkModel(n_0, m_0), gen_(seed) {
-  if (m_0 > 0 && n_0 < 2) {
+  if (m_0 > 0 && n_0 < m_0 + 1) {
     throw std::invalid_argument(
-        "NoGrowthPreferentialAttachmentModel requires n_0 >= 2 when m_0 > 0");
+        "NoGrowthPreferentialAttachmentModel requires n_0 > m_0 when m_0 > 0");
   }
 }
 
-void NoGrowthPreferentialAttachmentModel::add_edge(std::size_t u, std::size_t v) {
+void NoGrowthPreferentialAttachmentModel::add_edge(std::size_t u,
+                                                   std::size_t v) {
   NetworkModel::add_edge(u, v);
   edges_.push_back(u);
   edges_.push_back(v);
 }
 
 void NoGrowthPreferentialAttachmentModel::evolve() {
-  const std::size_t n = num_vertices();
-  const std::size_t max_edges = n * (n - 1) / 2;
-
-  for (std::size_t k = 0; k < m_0_; ++k) {
-    if (num_edges() >= max_edges) {
-      throw std::runtime_error("graph is complete, no edge can be added");
-    }
-    std::size_t u;
-    std::size_t v;
-    do {
-      u = draw_vertex();
-      v = draw_vertex();
-    } while (u == v || has_edge(u, v));
-    add_edge(u, v);
+  if (m_0_ == 0) {
+    return;
   }
+
+  const std::size_t source = pick_source();
+  for (std::size_t k = 0; k < m_0_; ++k) {
+    std::size_t target;
+    do {
+      target = draw_vertex();
+    } while (target == source || has_edge(source, target));
+    add_edge(source, target);
+  }
+}
+
+// A vertex is a valid source if it has at least m_0 vertices it is not yet
+// connected to. Sources are drawn uniformly among the valid ones.
+std::size_t NoGrowthPreferentialAttachmentModel::pick_source() {
+  const std::size_t n = num_vertices();
+  std::uniform_int_distribution<std::size_t> pick(0, n - 1);
+  for (std::size_t attempt = 0; attempt < max_source_attempts; ++attempt) {
+    const std::size_t u = pick(gen_);
+    if (degree(u) + m_0_ < n) {
+      return u;
+    }
+  }
+  throw std::runtime_error("no vertex has m_0 free slots left");
 }
 
 // Vertex k has weight 1 + degree(k). Entries [0, n) stand for the vertices and

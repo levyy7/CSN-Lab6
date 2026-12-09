@@ -20,6 +20,9 @@ protected:
   void evolve() override;
 
 private:
+  static constexpr std::size_t max_source_attempts = 1000;
+
+  std::size_t pick_source();
   std::size_t draw_vertex();
   bool has_edge(std::size_t u, std::size_t v) const;
 
