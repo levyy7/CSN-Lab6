@@ -66,12 +66,6 @@ fit_distribution <- function(deg_seq, folder, name) {
   C_const <<- sum(sapply(1:N, function(i) sum(sapply(2:deg_seq[i], log))))
   kmax <<- max(deg_seq)
   
-  # Write summary of properties
-  summary_table <- paste0(results_folder, "/distr_summary_table.txt")
-  cat(name, N, max(deg_seq), M/N, N/M, 
-      sep = " & ", file = summary_table, append = TRUE)
-  cat(" \\\\ \n", file = summary_table, append = TRUE)
-  
   # Parameter estimations with MLE ------------------------------------------ #
   
   mle_poisson <- mle(minus_log_likelihood_poisson,

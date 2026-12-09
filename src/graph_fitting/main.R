@@ -18,8 +18,6 @@ dir.create(results_folder, recursive = TRUE, showWarnings = FALSE)
 plots_folder <- "../../results/n100000_m2_plots/"
 dir.create(plots_folder, recursive = TRUE, showWarnings = FALSE)
 
-file.create(paste0(results_folder, "distr_summary_table.txt"))
-
 network_names <- c("distr", "growth_pref", "growth_rnd", "no_growth")
 table_names <- c(
   "_parameters_table.txt", "_aic_table.txt",
